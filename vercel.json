@@ -1,5 +1,5 @@
 {
-  "regions": ["hnd1"],
+  "regions": ["sin1"],
   "functions": {
     "api/streams.js": { "maxDuration": 30 },
     "api/media.js": { "maxDuration": 60 },
