@@ -1,0 +1,8 @@
+{
+  "name": "gt-po-relay",
+  "private": true,
+  "dependencies": {
+    "bgutils-js": "4.0.3",
+    "jsdom": "^25.0.1"
+  }
+}
