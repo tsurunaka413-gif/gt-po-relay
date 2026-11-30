@@ -16,10 +16,9 @@ module.exports = async (req, res) => {
   const videoId = q.get('id') || 'aqz-KE-bpKQ';
   const log = [];
   try {
-    const { JSDOM } = require('jsdom');
-    const { BotGuardClient, getChallenge } = require('bgutils-js/dist/exports/botguard.js');
-    const { GOOG_API_KEY, GOOG_BASE_URL } = require('bgutils-js/dist/utils/constants.js');
-    const { base64ToU8 } = require('bgutils-js/dist/utils/helpers.js');
+    const { JSDOM } = await import('jsdom');
+    const { BotGuardClient, getChallenge } = await import('bgutils-js/botguard');
+    const { GOOG_API_KEY, GOOG_BASE_URL, base64ToU8 } = await import('bgutils-js/utils');
     const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', { url: 'https://www.youtube.com/', userAgent: UA, runScripts: 'outside-only', pretendToBeVisual: true });
     const win = dom.window;
     const ytPost = async (path, body, extra) => {
