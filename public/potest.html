@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PO relay test</title></head>
+<body>
+<pre id="log">starting...</pre>
+<script src="/po-bundle.js"></script>
+<script>
+const logEl = document.getElementById('log');
+function log(s) { logEl.textContent += '\n' + s; }
+async function mediaLoop(name, url, n) {
+  let ok = 0; const st = {};
+  for (let i = 0; i < n; i++) {
+    const start = i * 1000000;
+    try {
+      const r = await fetch(url, { headers: { Range: 'bytes=' + start + '-' + (start + 999999) } });
+      st[r.status] = (st[r.status] || 0) + 1;
+      if (r.status === 206 || r.status === 200) { ok++; await r.arrayBuffer(); } else { try { await r.body.cancel(); } catch (e) {} }
+    } catch (e) { st['ERR'] = (st['ERR'] || 0) + 1; }
+  }
+  log(name + ': ' + ok + '/' + n + ' ' + JSON.stringify(st));
+  return ok;
+}
+async function testRelay(label, base, key) {
+  log('=== ' + label + ' ===');
+  try {
+    const sess = await window.GasPo.getSession();
+    log('minted: visitorData len=' + sess.visitorData.length + ' token len=' + sess.sessionToken.length);
+    const t0 = Date.now();
+    const r = await fetch(base + '/streams?k=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'aqz-KE-bpKQ', poToken: sess.sessionToken, visitorData: sess.visitorData }) });
+    const j = await r.json();
+    log('streams: http=' + r.status + ' ok=' + j.ok + ' ' + (j.status || '') + ' ' + (j.reason || '') + ' (' + (Date.now() - t0) + 'ms)');
+    if (!j.ok) return;
+    const d = j.data;
+    log('formats: prog=' + d.progressive.length + ' adapV=' + d.adaptiveVideo.length + ' adapA=' + d.adaptiveAudio.length);
+    const v = d.adaptiveVideo.find(f => f.height <= 720 && f.height >= 360) || d.adaptiveVideo[0];
+    const a = d.adaptiveAudio[0];
+    log('pick: ' + v.height + 'p / audio ' + a.bitrate);
+    await mediaLoop(label + ' VIDEO', v.url, 12);
+    await mediaLoop(label + ' AUDIO', a.url, 12);
+  } catch (e) { log(label + ' ERROR: ' + (e && e.message || e)); }
+}
+(async () => {
+  const q = new URLSearchParams(location.search);
+  logEl.textContent = 'minting in real browser...';
+  await testRelay('VERCEL', 'https://gt-po-relay.vercel.app/api', q.get('vk'));
+  await testRelay('CLOUDFLARE', 'https://gt-po-relay.tsurunaka413.workers.dev', q.get('ck'));
+  log('DONE');
+})();
+</script>
+</body></html>
